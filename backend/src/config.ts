@@ -4,7 +4,7 @@
  */
 
 /** Where the PWA is hosted (GitHub Pages). Ward links are built from it. */
-export const APP_URL = 'https://YOUR-ORG.github.io/ward-history/';
+export const APP_URL = 'https://mkn-solutions.github.io/ward-history-app/';
 
 /** Bumped when the backend changes in a way the client may care about. */
 export const BACKEND_VERSION = '0.1.0';

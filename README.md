@@ -49,7 +49,7 @@ GitHub Pages (one public PWA client, used by every ward)
 | Photos, videos, log | Ward's Drive + Sheet | Each ward |
 
 1. A clerk copies the **template Sheet**. This creates a new Apps Script project with its own **deployment ID**, owned by the ward account.
-2. The clerk deploys it as a web app, and the Sheet generates a ward link: `https://<org>.github.io/ward-history/?w=<deploymentId>`.
+2. The clerk deploys it as a web app, and the Sheet generates a ward link: `https://mkn-solutions.github.io/ward-history-app/?w=<deploymentId>`.
 3. Members install the PWA from that link. The client posts to `https://script.google.com/macros/s/<deploymentId>/exec`, which runs **that ward's copy** as the ward account and writes to the ward's Drive.
 
 Wards never touch GitHub. Google Drive can't host the PWA itself (Drive web hosting ended in 2016).
