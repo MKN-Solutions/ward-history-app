@@ -1,0 +1,7 @@
+# Every change to code that runs on members' phones or in ward accounts needs
+# a maintainer's review. Replace the placeholder with real GitHub usernames.
+/client/src/                  @MAINTAINER
+/client/index.html            @MAINTAINER
+/client/vite.config.ts        @MAINTAINER
+/backend/src/                 @MAINTAINER
+/.github/workflows/           @MAINTAINER

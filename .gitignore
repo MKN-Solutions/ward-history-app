@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.clasp.json
+*.local
+.DS_Store
+
+# Internal notes, kept local only
+docs/reusable-tech.md

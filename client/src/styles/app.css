@@ -1,0 +1,128 @@
+/* Design tokens + base styles. Light first; dark follows the device.
+   --primary is replaced at run time by the ward's own color (ward/branding.ts). */
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --text: #262b31;
+  --muted: #5d6b7c;
+  --line: #dde3ea;
+  --primary: #1f5f8b;
+  --primary-text: #ffffff;
+  --accent: #f2861e;
+  --ok: #1e8a4c;
+  --warn: #b7791f;
+  --bad: #c53030;
+  --info: #2b6cb0;
+  --tint: #eaf3fb;
+  --tint-line: #cfe2f3;
+  --tint-text: #41698c;
+  --radius: 14px;
+  --content-max: 640px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161d;
+    --surface: #1a212b;
+    --text: #e6ebf1;
+    --muted: #9aa7b6;
+    --line: #2a3441;
+    --info: #63a4ec;
+    --tint: #16283a;
+    --tint-line: #23405c;
+    --tint-text: #9cc3e6;
+    color-scheme: dark;
+  }
+  /* The ward's color is chosen for a light page; on a dark one, outline buttons use the text color. */
+  :root .btn.secondary, :root .btn.link { color: var(--text); }
+  :root {
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
+html, body { overscroll-behavior-y: none; }
+body { -webkit-tap-highlight-color: transparent; }
+
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 20px; margin: 4px 0 12px; }
+h3 { font-size: 16px; margin: 18px 0 8px; }
+p { margin: 0 0 10px; line-height: 1.4; }
+
+.page {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+}
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.center { text-align: center; }
+.note { font-size: 13px; color: var(--muted); border-left: 3px solid var(--accent); padding: 6px 10px; background: var(--surface); border-radius: 6px; margin: 10px 0; }
+.error { color: var(--bad); font-weight: 600; }
+
+label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 6px; }
+input, select, textarea {
+  width: 100%; font: inherit; font-size: 17px; padding: 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--text);
+}
+textarea { min-height: 84px; resize: vertical; }
+/* iPhone: a date box has its own minimum width and ran past a narrow card */
+input[type='date'] { -webkit-appearance: none; appearance: none; min-width: 0; display: block; min-height: 48px; }
+input[type='date']::-webkit-date-and-time-value { text-align: left; }
+
+.choice { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin: 8px 0; }
+.choice input { width: auto; margin-top: 3px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  font: inherit; font-size: 17px; font-weight: 600; padding: 14px 16px; border-radius: 12px;
+  border: 1px solid transparent; background: var(--primary); color: var(--primary-text); cursor: pointer;
+  text-decoration: none; margin-top: 10px;
+}
+.btn.secondary { background: var(--surface); color: var(--primary); border-color: var(--line); }
+.btn.link { background: none; color: var(--primary); width: auto; padding: 8px; margin: 0; font-weight: 500; }
+.btn.danger { background: var(--surface); color: var(--bad); border-color: var(--line); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid2 .btn { margin-top: 0; }
+
+/* Hidden file inputs: the buttons open them */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background: var(--primary); color: var(--primary-text);
+}
+.topbar .grow { flex: 1; min-width: 0; }
+.topbar .title { font-weight: 700; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .sub { font-size: 12px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar img { width: 34px; height: 34px; border-radius: 8px; background: #fff; object-fit: contain; }
+.topbar button { background: none; border: 0; color: inherit; font-size: 26px; line-height: 1; padding: 4px 8px; cursor: pointer; }
+
+.banner { background: var(--tint); border: 1px solid var(--tint-line); color: var(--tint-text); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; }
+.banner .btn { width: auto; margin: 0; padding: 8px 14px; font-size: 15px; }
+.banner .grow { flex: 1; }
+
+.ward-logo { width: 96px; height: 96px; object-fit: contain; display: block; margin: 0 auto 12px; }
+.big-name { font-size: 22px; font-weight: 700; text-align: center; margin: 4px 0; }
+
+.tone-muted { color: var(--muted); }
+.tone-info { color: var(--info); }
+.tone-ok { color: var(--ok); }
+.tone-warn { color: var(--warn); }
+.tone-bad { color: var(--bad); }
+
+.sheet-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 40%); z-index: 20; display: flex; justify-content: flex-end; }
+.sheet { background: var(--bg); width: min(420px, 92vw); height: 100%; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top)) 16px 24px; }
+
+.steps { padding-left: 22px; margin: 8px 0; }
+.steps li { margin: 8px 0; line-height: 1.4; }
+
+pre.diag { font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }

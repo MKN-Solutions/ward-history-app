@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import {
+  activityFolderName,
+  base64Size,
+  cleanColor,
+  cleanText,
+  compactName,
+  deploymentIdFromUrl,
+  isIsoDate,
+  itemFileName,
+  looksLikeJpeg,
+  parseActivityTypes,
+  sheetSafe,
+  statusFromCell,
+  validateUploadFields,
+  wardLink,
+} from '../src/pure';
+
+const NOW = new Date('2026-12-18T12:00:00Z');
+const ID = '3f9c2a10-1b2c-4d5e-8f90-0a1b2c3d4e5f';
+const TOKEN = '11111111-2222-4333-8444-555555555555';
+
+describe('dates', () => {
+  it('accepts real dates only', () => {
+    expect(isIsoDate('2026-12-07', NOW)).toBe(true);
+    expect(isIsoDate('2026-02-30', NOW)).toBe(false);
+    expect(isIsoDate('2026-1-07', NOW)).toBe(false);
+    expect(isIsoDate('2029-01-01', NOW)).toBe(false);
+    expect(isIsoDate(20261207, NOW)).toBe(false);
+  });
+});
+
+describe('names', () => {
+  it('builds sortable file and folder names', () => {
+    expect(compactName('Christmas Party!')).toBe('ChristmasParty');
+    expect(compactName('***')).toBe('Activity');
+    expect(itemFileName('2026-12-07', 'Christmas Party', 2, 'jpg')).toBe('2026-12-07_ChristmasParty_002.jpg');
+    expect(activityFolderName('2026-12-07', 'Missionary Farewell/Homecoming')).toBe(
+      '2026-12-07 Missionary Farewell Homecoming',
+    );
+  });
+});
+
+describe('text', () => {
+  it('cleans and caps', () => {
+    expect(cleanText('  hi\u0000 there  ', 60)).toBe('hi there');
+    expect(cleanText(5, 60)).toBe('');
+    expect(cleanText('abcdef', 3)).toBe('abc');
+  });
+  it('defuses sheet formulas', () => {
+    expect(sheetSafe('=IMPORTXML("x")')).toBe('\'=IMPORTXML("x")');
+    expect(sheetSafe('Bro. Smith')).toBe('Bro. Smith');
+  });
+});
+
+describe('bytes', () => {
+  it('detects JPEG, signed or not', () => {
+    expect(looksLikeJpeg([0xff, 0xd8, 0xff, 0xe0])).toBe(true);
+    expect(looksLikeJpeg([-1, -40, -1, -32])).toBe(true);
+    expect(looksLikeJpeg([0x89, 0x50, 0x4e, 0x47])).toBe(false);
+  });
+  it('sizes base64 without decoding', () => {
+    expect(base64Size(btoa('abcd'))).toBe(4);
+    expect(base64Size(btoa('abcde'))).toBe(5);
+    expect(base64Size('')).toBe(0);
+  });
+});
+
+describe('settings', () => {
+  it('parses activity types and colors', () => {
+    expect(parseActivityTypes(' Baptism, Ward Activity ,,baptism ')).toEqual(['Baptism', 'Ward Activity']);
+    expect(cleanColor('#AbC')).toBe('#AbC');
+    expect(cleanColor('red; background:url(x)')).toBe('#1f5f8b');
+  });
+  it('maps status cells', () => {
+    expect(statusFromCell('Approved')).toBe('ok');
+    expect(statusFromCell('Blocked')).toBe('blocked');
+    expect(statusFromCell('')).toBe('pending');
+  });
+});
+
+describe('links', () => {
+  it('reads the deployment ID and builds the ward link', () => {
+    expect(deploymentIdFromUrl('https://script.google.com/macros/s/AKfy_ab-12/exec')).toBe('AKfy_ab-12');
+    expect(deploymentIdFromUrl('https://example.com')).toBeNull();
+    expect(wardLink('https://x.github.io/ward-history', 'AKfy')).toBe('https://x.github.io/ward-history/?w=AKfy');
+  });
+});
+
+describe('validateUploadFields', () => {
+  const types = ['Baptism', 'Ward Activity'];
+  const good = { id: ID, token: TOKEN, activity: 'baptism', date: '2026-12-07', notes: ' Fun ', consent: 'social' };
+  it('accepts a good upload and uses the ward spelling of the activity', () => {
+    expect(validateUploadFields(good, types, NOW)).toEqual({
+      id: ID,
+      token: TOKEN,
+      activity: 'Baptism',
+      date: '2026-12-07',
+      notes: 'Fun',
+      consent: 'social',
+    });
+  });
+  it('rejects unknown activities, bad IDs and bad consent', () => {
+    expect(validateUploadFields({ ...good, activity: 'Party' }, types, NOW)).toBeNull();
+    expect(validateUploadFields({ ...good, id: 'x' }, types, NOW)).toBeNull();
+    expect(validateUploadFields({ ...good, consent: 'yes' }, types, NOW)).toBeNull();
+  });
+});
