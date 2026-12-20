@@ -59,7 +59,15 @@ watch(
   },
 );
 
-const ready = computed(() => !!prefs.value.activity && !!prefs.value.date && !busy.value);
+/** What's still missing from step 1, in words for the hint ('' when it's all there) */
+const missing = computed(() => {
+  const need = [];
+  if (!prefs.value.activity) need.push('the activity');
+  if (!prefs.value.date) need.push('the date');
+  if (!notes.value.trim()) need.push('a few words in Notes');
+  return need.length ? `Add ${need.join(' and ')} in step 1 first.` : '';
+});
+const ready = computed(() => !missing.value && !busy.value);
 const today = localToday();
 
 const addedItems = computed(() => queue.state.items.filter((i) => added.value.includes(i.id)));
@@ -221,9 +229,10 @@ void refreshStorage();
       <label for="cap-date">Date of the activity</label>
       <input id="cap-date" v-model="prefs.date" type="date" :max="today" />
 
-      <label for="cap-notes">Notes <span class="muted small">(optional)</span></label>
+      <label for="cap-notes">Notes</label>
       <textarea
         id="cap-notes"
+        required
         v-model="notes"
         maxlength="2000"
         placeholder="What happened, who organized it, anything worth remembering for the ward history"
@@ -245,7 +254,7 @@ void refreshStorage();
     <section class="card capture">
       <h2 class="step"><span>2</span> Take photos or videos</h2>
 
-      <p v-if="!prefs.activity" class="hint">Choose the activity in step 1 first.</p>
+      <p v-if="missing" class="hint">{{ missing }}</p>
       <p v-else class="hint">
         {{ mode === 'photo' ? 'Tap the button to take photos – as many as you like.' : 'Tap the button to record a video (up to 2 minutes).' }}
       </p>
