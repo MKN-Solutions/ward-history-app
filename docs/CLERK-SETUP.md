@@ -52,9 +52,15 @@ You can run Setup again at any time. It only adds what is missing.
 
 ## 5. Share the ward link
 
-Back in the Sheet: **Ward App → Get ward link**. Copy the link and share it
-with members by text, email or the ward newsletter. Opening it lets them
-**request** access. Nobody can upload until you approve them.
+Back in the Sheet: **Ward App → Get ward link**. The first time, it asks for
+the **Web app URL**: in Apps Script open **Deploy → Manage deployments**, copy
+the Web app URL (it ends in `/exec`) and paste it in. The Sheet remembers it.
+
+Copy the ward link it shows and share it with members by text, email or the
+ward newsletter. Opening it lets them **request** access. Nobody can upload
+until you approve them.
+
+If you ever paste the wrong URL, use **Ward App → Set web app URL**.
 
 ## 6. Approve members
 

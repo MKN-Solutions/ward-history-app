@@ -119,6 +119,18 @@ export function deploymentIdFromUrl(url: string): string | null {
   return m ? m[1] : null;
 }
 
+/**
+ * What the clerk pastes into "Set web app URL": the Web app URL from Deploy -> Manage deployments
+ * (".../macros/s/<id>/exec", or ".../a/macros/<domain>/s/<id>/exec" on Google Workspace), or just the
+ * deployment ID. A "/dev" test URL is refused: it only works for the script's owner.
+ */
+export function parseWebAppUrl(text: string): string | null {
+  const t = String(text || '').trim();
+  const m = /\/macros\/(?:s|[^/]+\/s)\/([A-Za-z0-9_-]{20,})\/exec(?:[?#].*)?$/.exec(t);
+  if (m) return m[1];
+  return /^AKfy[A-Za-z0-9_-]{20,}$/.test(t) ? t : null;
+}
+
 export function wardLink(appUrl: string, deploymentId: string): string {
   const base = appUrl.endsWith('/') ? appUrl : appUrl + '/';
   return `${base}?w=${encodeURIComponent(deploymentId)}`;

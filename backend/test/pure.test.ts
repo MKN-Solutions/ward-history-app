@@ -6,6 +6,7 @@ import {
   cleanText,
   compactName,
   deploymentIdFromUrl,
+  parseWebAppUrl,
   isIsoDate,
   itemFileName,
   looksLikeJpeg,
@@ -84,6 +85,16 @@ describe('links', () => {
     expect(deploymentIdFromUrl('https://script.google.com/macros/s/AKfy_ab-12/exec')).toBe('AKfy_ab-12');
     expect(deploymentIdFromUrl('https://example.com')).toBeNull();
     expect(wardLink('https://x.github.io/ward-history', 'AKfy')).toBe('https://x.github.io/ward-history/?w=AKfy');
+  });
+
+  it('reads the pasted web app URL or deployment ID', () => {
+    const id = 'AKfycbzR4Z7Y_SnnSQaEIVFJqcWq4rtoGaTrivlH7dEk8J6bpQCvAyWN8Q-Imsz-XrfmC-gL';
+    expect(parseWebAppUrl(`https://script.google.com/macros/s/${id}/exec`)).toBe(id);
+    expect(parseWebAppUrl(`  https://script.google.com/a/macros/example.org/s/${id}/exec  `)).toBe(id);
+    expect(parseWebAppUrl(id)).toBe(id);
+    expect(parseWebAppUrl(`https://script.google.com/macros/s/${id}/dev`)).toBeNull();
+    expect(parseWebAppUrl('https://example.com')).toBeNull();
+    expect(parseWebAppUrl('')).toBeNull();
   });
 });
 
