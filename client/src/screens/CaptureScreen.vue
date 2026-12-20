@@ -10,6 +10,7 @@ import { addVideo, clock, videoFileInfo, videoProblem } from '../features/captur
 import { clearPrefs, loadPrefs, localToday, savePrefs, type CapturePrefs } from '../features/capture/capturePrefs';
 import { useCounts, useQueue } from '../features/queue/queueInstance';
 import UploadList from '../features/queue/UploadList.vue';
+import PhotoBurst from '../shared/capture/PhotoBurst.vue';
 import VideoRecorder, { type RecordedVideo } from '../shared/capture/VideoRecorder.vue';
 import { LOW_STORAGE_MB, refreshStorage, storage } from '../shared/device/storage';
 import CaptureSwitch, { type CaptureMode } from '../shared/ui/CaptureSwitch.vue';
@@ -30,8 +31,9 @@ const busy = ref(false);
 const progress = ref('');
 const message = ref('');
 const problem = ref('');
-/** The video camera couldn't be used here: offer the phone's own camera app instead */
+/** The in-app camera couldn't be used here: use the phone's own camera app instead */
 const cameraAppNeeded = ref(false);
+const photoAppNeeded = ref(false);
 /** What this submission has added so far (queue item IDs) */
 const added = ref<string[]>([]);
 /** Shown once after Done */
@@ -41,6 +43,7 @@ const cameraInput = ref<HTMLInputElement | null>(null);
 const pickInput = ref<HTMLInputElement | null>(null);
 const videoAppInput = ref<HTMLInputElement | null>(null);
 const recorder = ref<InstanceType<typeof VideoRecorder> | null>(null);
+const burst = ref<InstanceType<typeof PhotoBurst> | null>(null);
 
 watch(prefs, (p) => savePrefs(props.ward.id, p), { deep: true });
 watch(mode, (m) => {
@@ -91,7 +94,11 @@ function capture(m: CaptureMode) {
   if (!ready.value) return;
   start();
   if (m === 'photo') {
-    cameraInput.value?.click();
+    if (photoAppNeeded.value || !navigator.mediaDevices?.getUserMedia) {
+      cameraInput.value?.click();
+    } else {
+      void burst.value?.open();
+    }
   } else if (cameraAppNeeded.value) {
     videoAppInput.value?.click();
   } else {
@@ -157,6 +164,18 @@ async function onRecorded(v: RecordedVideo) {
   progress.value = '';
   afterSave(`Video (${clock(v.seconds)})`);
   if (recorder.value?.stoppedAtLimit) message.value = `Recording stopped at the 2-minute limit. ${message.value}`;
+}
+
+async function onBurstDone(photos: File[]) {
+  if (photos.length) await onPhotos(photos);
+}
+
+function onBurstFailed(why: string) {
+  photoAppNeeded.value = true;
+  problem.value =
+    why === 'denied'
+      ? 'The camera is blocked for this app. Tap the photo button again to use your phone’s camera app instead (one photo per tap), or allow the camera for this site in your browser settings.'
+      : 'The camera can’t open inside the app on this phone. Tap the photo button again to use your phone’s camera app instead (one photo per tap).';
 }
 
 function onRecorderFailed(why: string) {
@@ -228,7 +247,7 @@ void refreshStorage();
 
       <p v-if="!prefs.activity" class="hint">Choose the activity in step 1 first.</p>
       <p v-else class="hint">
-        {{ mode === 'photo' ? 'Tap the button to take a photo.' : 'Tap the button to record a video (up to 2 minutes).' }}
+        {{ mode === 'photo' ? 'Tap the button to take photos – as many as you like.' : 'Tap the button to record a video (up to 2 minutes).' }}
       </p>
 
       <CaptureSwitch v-model="mode" :disabled="!ready" @capture="capture" />
@@ -296,6 +315,7 @@ void refreshStorage();
 
     <UploadList :queue="queue" :ward="ward.id" />
 
+    <PhotoBurst ref="burst" @done="onBurstDone" @failed="onBurstFailed" />
     <VideoRecorder ref="recorder" @recorded="onRecorded" @failed="onRecorderFailed" />
   </main>
 </template>
