@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// The main screen, in two numbered steps so a first-time member knows what to do:
-//   1. What is it? activity, date, notes, sharing.
-//   2. Take photos or videos: the Photo / Video slider (tap to capture, slide to switch), or choose from the phone.
+// The main screen, in three numbered steps so a first-time member knows what to do:
+//   1. What activity? activity and date.
+//   2. Tell us about it: notes (required) and sharing.
+//   3. Take photos or videos: the Photo / Video slider (tap to capture, slide to switch), or choose from the phone.
 // Everything is saved on the phone at once and uploads in the background; nothing here waits for the network.
 // "Done – start a new one" finishes this submission: the form clears for the next activity.
 import { computed, nextTick, ref, watch } from 'vue';
@@ -59,13 +60,13 @@ watch(
   },
 );
 
-/** What's still missing from step 1, in words for the hint ('' when it's all there) */
+/** What's still missing from steps 1 and 2, in words for the hint ('' when it's all there) */
 const missing = computed(() => {
-  const need = [];
-  if (!prefs.value.activity) need.push('the activity');
-  if (!prefs.value.date) need.push('the date');
-  if (!notes.value.trim()) need.push('a few words in Notes');
-  return need.length ? `Add ${need.join(' and ')} in step 1 first.` : '';
+  if (!prefs.value.activity || !prefs.value.date) {
+    return notes.value.trim() ? 'Choose the activity and date in step 1 first.' : 'Fill in steps 1 and 2 first.';
+  }
+  if (!notes.value.trim()) return 'Add a few words in Notes in step 2 first.';
+  return '';
 });
 const ready = computed(() => !missing.value && !busy.value);
 const today = localToday();
@@ -218,7 +219,7 @@ void refreshStorage();
     <p v-if="thanks" class="thanks" role="status">{{ thanks }}</p>
 
     <section class="card">
-      <h2 class="step"><span>1</span> What are you sharing?</h2>
+      <h2 class="step"><span>1</span> What activity?</h2>
 
       <label for="cap-activity">Activity</label>
       <select id="cap-activity" v-model="prefs.activity">
@@ -228,6 +229,10 @@ void refreshStorage();
 
       <label for="cap-date">Date of the activity</label>
       <input id="cap-date" v-model="prefs.date" type="date" :max="today" />
+    </section>
+
+    <section class="card">
+      <h2 class="step"><span>2</span> Tell us about it</h2>
 
       <label for="cap-notes">Notes</label>
       <textarea
@@ -251,7 +256,7 @@ void refreshStorage();
     </section>
 
     <section class="card capture">
-      <h2 class="step"><span>2</span> Take photos or videos</h2>
+      <h2 class="step"><span>3</span> Take photos or videos</h2>
 
       <p v-if="missing" class="hint">{{ missing }}</p>
       <p v-else class="hint">
