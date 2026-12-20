@@ -19,6 +19,9 @@ export function onOpen(): void {
 
 /** Creates tabs, defaults and folders. Safe to run again at any time. */
 export function wardAppSetup(): void {
+  // Google's permission screen lets each permission be unticked; this asks again for any that are missing
+  // (videos need "Connect to an external service"), and stops here until they are all given.
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
   ensureTabs();
   const root = rootFolder();
   inboxFolder();
