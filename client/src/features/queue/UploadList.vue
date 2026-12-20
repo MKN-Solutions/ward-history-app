@@ -29,8 +29,9 @@ function length(it: QueueItem): string {
 /** "Uploading… 40%" for a video on its way */
 function status(it: QueueItem): string {
   if (it.state === 'done') return `${STAGES.done.label} · ${when(it)}`;
-  if (it.state === 'uploading' && it.kind === 'video' && it.size) {
-    return `Uploading… ${Math.min(99, Math.round(((it.sent || 0) / it.size) * 100))}%`;
+  // a video goes in 4 MB pieces: the percentage moves as each one lands (a short video is one piece: no %)
+  if (it.state === 'uploading' && it.kind === 'video' && it.size && it.sent) {
+    return `Uploading… ${Math.min(99, Math.round((it.sent / it.size) * 100))}%`;
   }
   return STAGES[it.state].label;
 }
