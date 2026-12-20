@@ -4,11 +4,12 @@
  * errors are { ok: false, err }.
  */
 import { BACKEND_VERSION } from './config';
-import { Reply, guard, register, status } from './auth';
+import { Reply, guard, guardDevice, register, status } from './auth';
 import { logoDataUrl } from './drive';
 import { cleanColor, parseActivityTypes, settingYes } from './pure';
 import { settings } from './sheet';
 import { uploadPhoto } from './upload';
+import { videoChunk, videoStart } from './video';
 import { onOpen, wardAppGetLink, wardAppSetUrl, wardAppSetup, wardAppUpdateHelp } from './menu';
 
 function json(o: unknown): GoogleAppsScript.Content.TextOutput {
@@ -61,6 +62,11 @@ export function doPost(e: GoogleAppsScript.Events.DoPost): GoogleAppsScript.Cont
           return status(d);
         case 'upload':
           return guard(d, uploadPhoto);
+        case 'videoStart':
+          return guard(d, videoStart);
+        case 'videoChunk':
+          // not rate-limited per call: one video is many chunks (videoStart counted it)
+          return guardDevice(d, videoChunk);
         default:
           return { ok: false, err: 'invalid' };
       }

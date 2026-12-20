@@ -76,7 +76,7 @@ export class UploadQueue {
     };
     await this.save(item);
     this.state.items.push(item);
-    diag(`photo ${short(item.id)} saved (${Math.round(item.size / 1024)} KB, ${item.activity})`);
+    diag(`${item.kind ?? 'photo'} ${short(item.id)} saved (${Math.round(item.size / 1024)} KB, ${item.activity})`);
     void this.tick();
     return this.state.items[this.state.items.length - 1];
   }
@@ -153,7 +153,7 @@ export class UploadQueue {
       const photo = await this.deps.repository.getBlob(item.id);
       if (!photo) {
         item.state = 'rejected';
-        item.message = 'The saved photo is missing from this phone';
+        item.message = 'The saved file is missing from this phone';
         await this.save(item);
         return;
       }
@@ -163,7 +163,7 @@ export class UploadQueue {
       item.attempts += 1;
       const o = outcome(result, item.attempts);
       const from = result.kind === 'err' ? result.code : result.kind;
-      diag(`photo ${short(item.id)}: ${from} -> ${o.state}${o.waitMs ? ` (again in ${Math.round(o.waitMs / 1000)} s)` : ''}`);
+      diag(`${item.kind ?? 'photo'} ${short(item.id)}: ${from} -> ${o.state}${o.waitMs ? ` (again in ${Math.round(o.waitMs / 1000)} s)` : ''}`);
       item.state = o.state;
       item.message = o.message;
       item.nextAt = o.waitMs ? this.now() + o.waitMs : 0;
@@ -182,7 +182,7 @@ export class UploadQueue {
       item.state = 'retry';
       item.message = error instanceof Error ? error.message : String(error);
       item.nextAt = this.now() + 60_000;
-      diag(`photo ${short(item.id)}: error ${item.message}`);
+      diag(`${item.kind ?? 'photo'} ${short(item.id)}: error ${item.message}`);
       await this.save(item).catch(() => undefined);
     } finally {
       endBusy();

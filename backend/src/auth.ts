@@ -88,6 +88,15 @@ export function noteUpload(token: string): void {
   });
 }
 
+/** Runs a write only for an approved device (no rate limit: for the chunks of one video). */
+export function guardDevice(d: Record<string, unknown>, fn: (d: Record<string, unknown>) => Reply): Reply {
+  const s = checkDevice(d.token);
+  if (s === 'unknown') return { ok: false, err: 'auth' };
+  if (s === 'pending') return { ok: false, err: 'pending' };
+  if (s === 'blocked') return { ok: false, err: 'blocked' };
+  return fn(d);
+}
+
 /** Runs a write only for an approved, not rate-limited device. */
 export function guard(d: Record<string, unknown>, fn: (d: Record<string, unknown>) => Reply): Reply {
   const s = checkDevice(d.token);

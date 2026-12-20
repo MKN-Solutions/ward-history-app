@@ -39,5 +39,7 @@ export type WardInfo = z.infer<typeof WardInfo>;
 export const RegStatus = z.enum(['pending', 'approved', 'blocked']);
 export const StatusReply = z.object({ ok: z.literal(true), status: RegStatus });
 export const OkReply = z.object({ ok: z.literal(true) });
+/** videoStart / videoChunk: the next byte the ward wants, or done. */
+export const VideoReply = z.object({ ok: z.literal(true), next: z.number().int().nonnegative().optional(), done: z.boolean().optional() });
 
 export type Consent = 'social' | 'historyOnly';

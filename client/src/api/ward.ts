@@ -2,7 +2,7 @@
  * The ward script's actions, typed. Upload lives with the queue
  * (features/queue), which is the only code that sends media.
  */
-import { OkReply, StatusReply, WardInfo, type Consent } from './contracts';
+import { OkReply, StatusReply, VideoReply, WardInfo, type Consent } from './contracts';
 import { getJson, post } from './client';
 
 export function fetchInfo(wardId: string) {
@@ -30,6 +30,18 @@ export interface UploadBody {
 
 export function uploadPhoto(wardId: string, body: UploadBody) {
   return post(wardId, { action: 'upload', ...body }, OkReply);
+}
+
+export type VideoStartBody = Omit<UploadBody, 'photo'> & { mime: string; size: number; seconds: number };
+
+/** Opens (or finds) the video's upload: answers the next byte to send. */
+export function videoStart(wardId: string, body: VideoStartBody) {
+  return post(wardId, { action: 'videoStart', ...body }, VideoReply);
+}
+
+/** One chunk of a video (4 MB, the last one less): answers the next byte, or done. */
+export function videoChunk(wardId: string, body: { id: string; token: string; offset: number; data: string }) {
+  return post(wardId, { action: 'videoChunk', ...body }, VideoReply, 90_000);
 }
 
 /** "iPhone · Safari", "Android · Chrome": a label for the clerk, not an identity. */

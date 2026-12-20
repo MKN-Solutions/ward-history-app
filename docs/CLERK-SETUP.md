@@ -39,6 +39,7 @@ You can run Setup again at any time. It only adds what is missing.
 | `activityTypes` | Comma-separated list members choose from |
 | `version` | Add 1 whenever you change these settings, so phones pick up the change |
 | `maxPhotoMB` | Largest photo accepted (default 8) |
+| `maxVideoMB` | Largest video accepted (default 100). Videos are limited to 2 minutes; one recorded in the app is about 25 MB |
 | `rateLimitPer10Min` | Uploads allowed per phone every 10 minutes (default 30) |
 | `approveNewPhones` | `yes` (default): new phones can upload at once and you block any you don't want. `no`: each phone waits for you to approve it |
 
@@ -93,8 +94,12 @@ it, a link to the file, and whether it's OK for social media.
 
 ## Updating the web app later
 
-If the maintainers release a new version: **Deploy → Manage deployments → Edit
-(pencil) → Version: New version → Deploy**.
+If the maintainers release a new version:
+
+1. In the Sheet: **Ward App → Setup**. If Google asks for permission again (a new
+   version may need one, such as "Connect to an external service" for video
+   uploads), allow it.
+2. **Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy**.
 
 **Never click "New deployment" again.** It creates a new link, and every
 member's installed app stops working.

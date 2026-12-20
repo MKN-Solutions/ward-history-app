@@ -23,6 +23,8 @@ const settings = {
 };
 const users = new Map(); // token -> { name, device, status, uploads }
 const log = new Set(); // item IDs
+const videos = new Map(); // item ID -> { name, size, parts: Buffer[], received }
+const CHUNK = 4 * 1024 * 1024;
 const UUID = /^[0-9a-f-]{36}$/i;
 // Set FAKE_FAIL=0.3 to make 30% of uploads time out after saving (tests the duplicate path).
 const FAIL = Number(process.env.FAKE_FAIL || 0);
@@ -62,6 +64,38 @@ function handle(d) {
       console.log(`upload: ${name} (${Math.round(bytes.length / 1024)} KB) from ${user.name}, ${d.consent}, notes: ${d.notes || '-'}`);
       return { ok: true };
     }
+    case 'videoStart': {
+      if (!user) return { ok: false, err: 'auth' };
+      if (user.status !== 'approved') return { ok: false, err: user.status };
+      if (!UUID.test(d.id || '') || !settings.activityTypes.includes(d.activity)) return { ok: false, err: 'invalid' };
+      if (log.has(d.id)) return { ok: false, err: 'duplicate' };
+      if (!/^video\/(mp4|quicktime|webm)/.test(String(d.mime || '')) || !(d.size > 0)) return { ok: false, err: 'invalid' };
+      if (d.size > 100 * 1024 * 1024 || Number(d.seconds || 0) > 125) return { ok: false, err: 'too_large' };
+      const v = videos.get(d.id);
+      if (v) return { ok: true, next: v.received };
+      const ext = String(d.mime).includes('quicktime') ? 'mov' : String(d.mime).includes('webm') ? 'webm' : 'mp4';
+      const name = `${d.date}_${d.activity.replace(/[^A-Za-z0-9]+/g, '')}_${String(log.size + videos.size + 1).padStart(3, '0')}.${ext}`;
+      videos.set(d.id, { name, size: d.size, parts: [], received: 0, user, consent: d.consent, notes: d.notes });
+      console.log(`videoStart: ${name}, ${(d.size / 1048576).toFixed(1)} MB, ${d.seconds || '?'} s`);
+      return { ok: true, next: 0 };
+    }
+    case 'videoChunk': {
+      if (!user) return { ok: false, err: 'auth' };
+      const v = videos.get(d.id);
+      if (!v) return log.has(d.id) ? { ok: false, err: 'duplicate' } : { ok: false, err: 'server' };
+      const bytes = Buffer.from(String(d.data || ''), 'base64');
+      if (Number(d.offset) !== v.received) return { ok: true, next: v.received }; // as Drive: carry on from here
+      if (v.received + bytes.length !== v.size && bytes.length !== CHUNK) return { ok: false, err: 'invalid' };
+      v.parts.push(bytes);
+      v.received += bytes.length;
+      if (v.received < v.size) return { ok: true, next: v.received };
+      writeFileSync(new URL(v.name, OUT), Buffer.concat(v.parts));
+      videos.delete(d.id);
+      log.add(d.id);
+      user.uploads++;
+      console.log(`video: ${v.name} (${(v.size / 1048576).toFixed(1)} MB) from ${user.name}, ${v.consent}, notes: ${v.notes || '-'}`);
+      return { ok: true, done: true };
+    }
     default:
       return { ok: false, err: 'invalid' };
   }
@@ -97,7 +131,7 @@ createServer((req, res) => {
       return send(res, 200, { ok: false, err: 'invalid' });
     }
     const answer = handle(d);
-    if (FAIL && d.action === 'upload' && Math.random() < FAIL) {
+    if (FAIL && (d.action === 'upload' || d.action === 'videoChunk') && Math.random() < FAIL) {
       console.log('upload: answer dropped on purpose (FAKE_FAIL)');
       return req.socket.destroy();
     }

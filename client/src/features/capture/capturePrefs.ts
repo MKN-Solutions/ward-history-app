@@ -31,6 +31,15 @@ export function loadPrefs(ward: string, activityTypes: string[], today = localTo
   }
 }
 
+/** Done: forget today's choices, so the next submission starts fresh. */
+export function clearPrefs(ward: string): void {
+  try {
+    localStorage.removeItem(key(ward));
+  } catch {
+    /* ignore */
+  }
+}
+
 export function savePrefs(ward: string, prefs: CapturePrefs, today = localToday()): void {
   try {
     localStorage.setItem(key(ward), JSON.stringify({ ...prefs, savedOn: today }));

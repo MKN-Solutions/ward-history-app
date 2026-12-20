@@ -10,6 +10,8 @@ import type { CapturePrefs } from './capturePrefs';
 export interface AddResult {
   added: number;
   failed: number;
+  /** The new queue items, for the screen's "this submission" list */
+  ids: string[];
 }
 
 export async function addPhotos(
@@ -24,16 +26,19 @@ export async function addPhotos(
   if (!storage.persisted) void protectStorage();
   let added = 0;
   let failed = 0;
+  const ids: string[] = [];
   try {
     for (const [i, file] of files.entries()) {
       onProgress?.(i, files.length);
       try {
         const photo = await shrinkPhoto(file, PHOTO_MAX_SIDE);
         const thumb = await photoThumb(file);
-        await queue.add(
+        const item = await queue.add(
           {
             id: crypto.randomUUID(),
             ward,
+            kind: 'photo',
+            mime: 'image/jpeg',
             activity: prefs.activity,
             date: prefs.date,
             notes: notes.trim(),
@@ -43,6 +48,7 @@ export async function addPhotos(
           },
           photo,
         );
+        ids.push(item.id);
         added++;
       } catch (e) {
         failed++;
@@ -50,7 +56,7 @@ export async function addPhotos(
       }
     }
     onProgress?.(files.length, files.length);
-    return { added, failed };
+    return { added, failed, ids };
   } finally {
     endBusy();
   }

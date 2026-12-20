@@ -191,8 +191,8 @@ Apps Script web apps are **RPC, not REST**: one URL, GET and POST only, always H
 | `register` | POST | `{ action, token, name, device }` | `{ ok, status: "pending" \| "approved" \| "blocked" }` |
 | `status` | POST | `{ action, token }` | `{ ok, status }` |
 | `upload` | POST | `{ action, id, token, activity, date, notes, consent, photo (base64 JPEG) }` | `{ ok }` / `{ ok:false, err:"duplicate" }` |
-| `videoSession` | POST | `{ action, id, token, activity, date, notes, fileName, size, mimeType }` | `{ ok, sessionUrl }` |
-| `videoComplete` | POST | `{ action, id, token, fileId }` | `{ ok }` |
+| `videoStart` | POST | `{ action, id, token, activity, date, notes, consent, mime, size, seconds }` | `{ ok, next }` (byte to send next) / `{ ok:false, err:"duplicate" }` |
+| `videoChunk` | POST | `{ action, id, token, offset, data (base64, 4 MB) }` | `{ ok, next }` / `{ ok, done: true }` |
 
 Error codes: `auth`, `pending`, `blocked`, `duplicate`, `invalid`, `too_large`, `rate_limited`, `server`.
 
@@ -210,8 +210,8 @@ function doPost(e: GoogleAppsScript.Events.DoPost) {
     case 'register':      return json(register(d));
     case 'status':        return json({ ok: true, status: checkDevice(d.token) });
     case 'upload':        return json(guard(d, uploadPhoto));
-    case 'videoSession':  return json(guard(d, createVideoSession));
-    case 'videoComplete': return json(guard(d, completeVideo));
+    case 'videoStart':    return json(guard(d, videoStart));
+    case 'videoChunk':    return json(guardDevice(d, videoChunk));
     default:              return json({ ok: false, err: 'invalid' });
   }
 }
@@ -238,7 +238,7 @@ function json(o: unknown) {
 
 **Settings** (key / value)
 
-`wardName`, `stakeName`, `unitNumber`, `color`, `logoFileId`, `activityTypes` (comma list), `version` (bump on change), `maxPhotoMB`, `rateLimitPer10Min`.
+`wardName`, `stakeName`, `unitNumber`, `color`, `logoFileId`, `activityTypes` (comma list), `version` (bump on change), `maxPhotoMB`, `maxVideoMB`, `rateLimitPer10Min`.
 
 **Log** (one row per uploaded item)
 
@@ -457,11 +457,14 @@ installBtn.onclick = async () => {
 
 - Fields: photo or video, activity type, date (default today), notes, consent flag. The submitter comes from the device registration.
 - Photos are resized client-side to ~2000 px JPEG via canvas; one photo per request.
-- Video uses a **resumable upload direct to Drive**:
-  1. The client requests `videoSession`.
-  2. The script creates a Drive resumable session in the target folder (using `ScriptApp.getOAuthToken()`) and returns only the session URL.
-  3. The client PUTs chunks straight to Drive. The URL is valid for that one file only, so no credentials reach the phone.
-  - **Prototype first:** CORS on the session URL depends on passing the correct `Origin` at session creation.
+- The capture button is a **Photo / Video slider**: slide (or tap the other icon) to switch, tap the knob to capture.
+- Videos are recorded in the app as MP4 (720p, 1.5 Mbit/s, about 25 MB for 2 minutes) and **stop by themselves at 2 minutes**. Where the browser can't record MP4, the phone's own camera app is used. A video chosen from the phone is checked for length (2:00) and size (100 MB) first.
+- Video goes in **4 MB chunks through the script** to a Drive resumable session:
+  1. `videoStart` opens the session in the activity folder (using `ScriptApp.getOAuthToken()`; the session URL stays in the script's cache, 6 hours) and answers the byte to send next.
+  2. `videoChunk` passes each chunk on to Drive and answers the next byte, or done (then the Log row is written).
+  3. After a dropped connection the phone calls `videoStart` again and carries on from where Drive got to.
+  - Nothing goes from the phone straight to Drive, so there are no CORS questions and no session URL on the phone.
+- **Done – start a new one** finishes a submission: it thanks the member and clears the activity, date, notes and sharing for the next one.
 
 ---
 
@@ -520,7 +523,6 @@ Full guide: `docs/GOOGLE-ACCOUNT-SETUP.md`. Summary:
 
 ### Prototype first
 
-- [ ] Resumable video upload: CORS with `Origin` set at session creation
 - [ ] `?w=` survives Add to Home Screen without `start_url` (iOS + Android)
 - [ ] iOS dynamic `apple-touch-icon` / title before install
 
@@ -536,7 +538,7 @@ Full guide: `docs/GOOGLE-ACCOUNT-SETUP.md`. Summary:
 
 ### Next
 
-- [ ] Video via resumable sessions
+- [x] Video: Photo / Video slider, 2-minute recorder, chunked resumable upload
 - [ ] `_Inbox` review flow
 - [x] Rate limiting and validation
 - [ ] Ward App → Build history (year-end draft)

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The photos on this phone for one ward: waiting, uploading, sent (kept a week as thumbnails), or refused.
+// The photos and videos on this phone for one ward: waiting, uploading, sent (kept a week as thumbnails), or refused.
 import { computed } from 'vue';
 import { STAGES } from './queueState';
 import type { UploadQueue } from './uploadQueue';
@@ -21,11 +21,26 @@ function when(it: QueueItem): string {
   return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
+function length(it: QueueItem): string {
+  const s = it.seconds || 0;
+  return s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
+}
+
+/** "Uploading… 40%" for a video on its way */
+function status(it: QueueItem): string {
+  if (it.state === 'done') return `${STAGES.done.label} · ${when(it)}`;
+  if (it.state === 'uploading' && it.kind === 'video' && it.size) {
+    return `Uploading… ${Math.min(99, Math.round(((it.sent || 0) / it.size) * 100))}%`;
+  }
+  return STAGES[it.state].label;
+}
+
 async function remove(it: QueueItem) {
   const sent = it.state === 'done';
+  const what = it.kind === 'video' ? 'video' : 'photo';
   const q = sent
     ? 'Remove this from the list? The ward keeps its copy.'
-    : 'Delete this photo from your phone? It has not reached the ward and will be lost.';
+    : `Delete this ${what} from your phone? It has not reached the ward and will be lost.`;
   if (confirm(q)) await props.queue.remove(it.id);
 }
 </script>
@@ -39,11 +54,14 @@ async function remove(it: QueueItem) {
     </div>
     <ul class="items">
       <li v-for="it in items" :key="it.id">
-        <img :src="it.thumb" alt="" />
+        <div class="thumb">
+          <img v-if="it.thumb" :src="it.thumb" alt="" />
+          <span v-if="it.kind === 'video'" class="badge">▶ {{ length(it) }}</span>
+        </div>
         <div class="grow">
           <div class="what">{{ it.activity }} · {{ it.date }}</div>
           <div :class="['small', 'tone-' + STAGES[it.state].tone]">
-            {{ STAGES[it.state].label + (it.state === 'done' ? ' · ' + when(it) : '') }}
+            {{ status(it) }}
           </div>
           <div v-if="it.message && it.state !== 'done'" class="small muted">{{ it.message }}</div>
           <div v-if="it.state === 'rejected'" class="actions">
@@ -54,7 +72,7 @@ async function remove(it: QueueItem) {
           v-if="it.state !== 'uploading'"
           class="del"
           type="button"
-          :aria-label="it.state === 'done' ? 'Remove from list' : 'Delete photo'"
+          :aria-label="it.state === 'done' ? 'Remove from list' : it.kind === 'video' ? 'Delete video' : 'Delete photo'"
           @click="remove(it)"
         >
           ×
@@ -69,7 +87,9 @@ async function remove(it: QueueItem) {
 .list-head h3 { flex: 1; margin: 0; }
 .items { list-style: none; margin: 10px 0 0; padding: 0; }
 .items li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
-.items img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--line); flex: none; }
+.thumb { position: relative; width: 56px; height: 56px; border-radius: 8px; background: var(--line); flex: none; overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.badge { position: absolute; left: 3px; bottom: 3px; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 4px; }
 .grow { flex: 1; min-width: 0; }
 .what { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions { margin-top: 2px; }

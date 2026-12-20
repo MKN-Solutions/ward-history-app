@@ -46,8 +46,8 @@ export interface Outcome {
 }
 
 const REJECT_MESSAGE: Partial<Record<ErrCode, string>> = {
-  invalid: 'The ward did not accept this photo (check the activity and date).',
-  too_large: 'This photo is larger than the ward allows.',
+  invalid: 'The ward did not accept this (check the activity and date).',
+  too_large: 'This is larger than the ward allows (videos can be up to 2 minutes).',
 };
 
 /** What an upload's answer means for the item. `attempts` counts this one. */

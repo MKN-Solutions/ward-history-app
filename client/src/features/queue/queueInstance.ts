@@ -4,7 +4,8 @@
 import { computed } from 'vue';
 import { UploadQueue } from './uploadQueue';
 import { DexieQueueRepository } from './repository';
-import { uploadPhoto } from '../../api/ward';
+import type { Result } from '../../api/client';
+import { uploadPhoto, videoChunk, videoStart } from '../../api/ward';
 import { beginBusy } from '../../shared/activity';
 import { updateWard, wardById } from '../../ward/wards';
 import type { QueueItem } from './types';
@@ -19,9 +20,39 @@ export function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
-async function send(item: QueueItem, photo: Blob) {
+/** Video chunk size: a multiple of 256 KB, as Drive's resumable upload requires (backend VIDEO_CHUNK_BYTES). */
+export const VIDEO_CHUNK_BYTES = 4 * 1024 * 1024;
+
+/**
+ * A video goes in chunks. videoStart says where to begin (0, or further if an earlier try got part of the way),
+ * then each chunk's answer says where to carry on. Any trouble ends this try; the next one picks up where the
+ * ward got to.
+ */
+async function sendVideo(item: QueueItem, video: Blob, token: string): Promise<Result<unknown>> {
+  const fields = { id: item.id, token, activity: item.activity, date: item.date, notes: item.notes, consent: item.consent };
+  const started = await videoStart(item.ward, { ...fields, mime: item.mime || video.type || 'video/mp4', size: video.size, seconds: item.seconds || 0 });
+  if (started.kind !== 'ok') return started;
+  let next = started.data.next ?? 0;
+  if (started.data.done) return started;
+  for (let guard = 0; guard < 1000; guard++) {
+    item.sent = next;
+    const data = await blobToBase64(video.slice(next, Math.min(next + VIDEO_CHUNK_BYTES, video.size)));
+    const r = await videoChunk(item.ward, { id: item.id, token, offset: next, data });
+    if (r.kind !== 'ok') return r;
+    if (r.data.done) {
+      item.sent = video.size;
+      return r;
+    }
+    next = r.data.next ?? next;
+  }
+  return { kind: 'network', reason: 'timeout' };
+}
+
+async function send(item: QueueItem, media: Blob): Promise<Result<unknown>> {
   const ward = wardById(item.ward);
   if (!ward) return { kind: 'err' as const, code: 'auth' as const };
+  if (item.kind === 'video') return sendVideo(item, media, ward.token);
+  const photo = media;
   return uploadPhoto(item.ward, {
     id: item.id,
     token: ward.token,

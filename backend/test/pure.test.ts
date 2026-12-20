@@ -8,6 +8,10 @@ import {
   deploymentIdFromUrl,
   parseWebAppUrl,
   settingYes,
+  chunkFits,
+  nextOffsetFromRange,
+  videoMeta,
+  VIDEO_CHUNK_BYTES,
   isIsoDate,
   itemFileName,
   looksLikeJpeg,
@@ -96,6 +100,31 @@ describe('links', () => {
     expect(parseWebAppUrl(`https://script.google.com/macros/s/${id}/dev`)).toBeNull();
     expect(parseWebAppUrl('https://example.com')).toBeNull();
     expect(parseWebAppUrl('')).toBeNull();
+  });
+});
+
+describe('video helpers', () => {
+  const max = 100 * 1024 * 1024;
+  it('accepts mp4, mov and webm within the limits', () => {
+    expect(videoMeta({ mime: 'video/mp4;codecs=avc1', size: 1000, seconds: 30 }, max)).toEqual({ mime: 'video/mp4', ext: 'mp4', size: 1000, seconds: 30 });
+    expect(videoMeta({ mime: 'video/quicktime', size: 5, seconds: 0 }, max)).toMatchObject({ ext: 'mov' });
+    expect(videoMeta({ mime: 'image/jpeg', size: 5 }, max)).toBeNull();
+    expect(videoMeta({ mime: 'video/mp4', size: 0 }, max)).toBeNull();
+    expect(videoMeta({ mime: 'video/mp4', size: max + 1 }, max)).toBe('too_large');
+    expect(videoMeta({ mime: 'video/mp4', size: 10, seconds: 200 }, max)).toBe('too_large');
+  });
+  it('reads Drive ranges', () => {
+    expect(nextOffsetFromRange('bytes=0-4194303')).toBe(4194304);
+    expect(nextOffsetFromRange('')).toBe(0);
+    expect(nextOffsetFromRange(null)).toBe(0);
+  });
+  it('checks chunk positions', () => {
+    const size = VIDEO_CHUNK_BYTES * 2 + 10;
+    expect(chunkFits(0, VIDEO_CHUNK_BYTES, size)).toBe(true);
+    expect(chunkFits(VIDEO_CHUNK_BYTES * 2, 10, size)).toBe(true);
+    expect(chunkFits(0, 1000, size)).toBe(false);
+    expect(chunkFits(VIDEO_CHUNK_BYTES * 2, 11, size)).toBe(false);
+    expect(chunkFits(-1, 10, size)).toBe(false);
   });
 });
 

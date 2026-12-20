@@ -185,3 +185,47 @@ export function validateUploadFields(
     consent,
   };
 }
+
+/** Longest video accepted, in seconds (2 minutes, plus a little for a recorder that stops late). */
+export const MAX_VIDEO_SECONDS = 125;
+/** Video chunks are this size (a multiple of 256 KB, as Drive's resumable upload requires), except the last. */
+export const VIDEO_CHUNK_BYTES = 4 * 1024 * 1024;
+
+const VIDEO_TYPES: Record<string, string> = {
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'video/webm': 'webm',
+};
+
+export interface VideoMeta {
+  mime: string;
+  ext: string;
+  size: number;
+  seconds: number;
+}
+
+/** The video's type, size and length from a videoStart request, or null if not acceptable. */
+export function videoMeta(d: Record<string, unknown>, maxBytes: number): VideoMeta | 'too_large' | null {
+  const mime = String(d.mime || '').split(';')[0].trim().toLowerCase();
+  const ext = VIDEO_TYPES[mime];
+  if (!ext) return null;
+  const size = Number(d.size);
+  if (!Number.isInteger(size) || size <= 0) return null;
+  const seconds = Number(d.seconds || 0);
+  if (!isFinite(seconds) || seconds < 0) return null;
+  if (size > maxBytes || seconds > MAX_VIDEO_SECONDS) return 'too_large';
+  return { mime, ext, size, seconds: Math.round(seconds) };
+}
+
+/** Drive's "Range: bytes=0-1234" on a 308 answer -> the next byte to send (1235); no header -> 0. */
+export function nextOffsetFromRange(range: string | null | undefined): number {
+  const m = /bytes=0-(\d+)/.exec(String(range || ''));
+  return m ? Number(m[1]) + 1 : 0;
+}
+
+/** A chunk may start only where Drive expects it, and every chunk but the last is a whole VIDEO_CHUNK_BYTES. */
+export function chunkFits(offset: number, length: number, size: number): boolean {
+  if (!Number.isInteger(offset) || offset < 0 || length <= 0) return false;
+  if (offset + length > size) return false;
+  return offset + length === size || length === VIDEO_CHUNK_BYTES;
+}
