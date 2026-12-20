@@ -108,6 +108,13 @@ export function parseActivityTypes(v: unknown): string[] {
   return out;
 }
 
+/** A yes/no setting: blank means the default; "no", "false", "0" or "off" mean no, anything else yes. */
+export function settingYes(v: unknown, dflt: boolean): boolean {
+  const s = String(v ?? '').trim().toLowerCase();
+  if (!s) return dflt;
+  return !['no', 'n', 'false', '0', 'off'].includes(s);
+}
+
 /** CSS color the client will accept: #rgb or #rrggbb, else a default. */
 export function cleanColor(v: unknown, fallback = '#1f5f8b'): string {
   return typeof v === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : fallback;

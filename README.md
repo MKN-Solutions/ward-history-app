@@ -172,7 +172,7 @@ Full guide: `docs/CLERK-SETUP.md`. Summary:
 1. Scan the clerk's QR code or open the ward link.
 2. Install to the home screen (the app guides this; see [Install gating](#install-gating)).
 3. Open from the home screen, confirm the ward ("Mesa 5th Ward, Mesa Arizona Stake — is this right?"), enter a name and request access.
-4. Once the clerk approves, capture and upload: photo or video, activity, date, notes.
+4. Once the phone is approved (at once by default, `approveNewPhones`), capture and upload: photo or video, activity, date, notes.
 
 ---
 
@@ -280,7 +280,7 @@ Ward History/
 
 1. **Pointer:** `?w=<deploymentId>`. Not secret; it only lets someone *request* access.
 2. **Device identity:** at first launch the app generates `crypto.randomUUID()`, stored on the device per ward. It's only sent over HTTPS to that ward's script, never in a URL.
-3. **Authorization:** register creates a **Pending** row; the clerk sets **Approved**; every write checks token + Approved; setting **Blocked** revokes access.
+3. **Authorization:** register creates an **Approved** row (or **Pending** when the ward's `approveNewPhones` setting is `no`, and the clerk sets **Approved**); every write checks token + Approved; setting **Blocked** revokes access.
 
 ```typescript
 function checkDevice(token: string): 'ok' | 'pending' | 'blocked' | 'unknown' {
@@ -310,7 +310,7 @@ function checkDevice(token: string): 'ok' | 'pending' | 'blocked' | 'unknown' {
 
 | Risk | Result / mitigation |
 |---|---|
-| Ward link leaks | A Pending row the clerk ignores |
+| Ward link leaks | With `approveNewPhones` = `yes`: uploads land until the clerk blocks the phone (rate limits still apply); set it to `no` to require approval |
 | Phone lost or stolen | Clerk sets Blocked |
 | Fake link pointing to another script | Members could upload elsewhere. The app shows a **confirm ward** screen (from `info`); only accept links from the clerk |
 | Spam from an approved device | Validation, per-token rate limit, `_Inbox` review, Block |

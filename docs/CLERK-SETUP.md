@@ -40,6 +40,7 @@ You can run Setup again at any time. It only adds what is missing.
 | `version` | Add 1 whenever you change these settings, so phones pick up the change |
 | `maxPhotoMB` | Largest photo accepted (default 8) |
 | `rateLimitPer10Min` | Uploads allowed per phone every 10 minutes (default 30) |
+| `approveNewPhones` | `yes` (default): new phones can upload at once and you block any you don't want. `no`: each phone waits for you to approve it |
 
 ## 4. Deploy the web app
 
@@ -62,17 +63,20 @@ until you approve them.
 
 If you ever paste the wrong URL, use **Ward App → Set web app URL**.
 
-## 6. Approve members
+## 6. Keep an eye on members
 
-Each request appears as a row in the **Users** tab with Status **Pending**,
-showing the name they typed and their device (for example "iPhone · Safari").
+Everyone who signs up appears as a row in the **Users** tab, showing the name
+they typed and their device (for example "iPhone · Safari").
 
-- Set **Approved** to let that phone upload.
-- Set **Blocked** to refuse it, or to cut off a lost phone. Blocking takes
-  effect on the phone's next upload.
+- With `approveNewPhones` = `yes` (the default), new rows start as
+  **Approved**: they can upload straight away.
+- With `approveNewPhones` = `no`, new rows start as **Pending**: set
+  **Approved** to let that phone upload.
+- Set **Blocked** to cut off a phone at any time (someone you don't know, or a
+  lost phone). Blocking takes effect on the phone's next upload.
 
 If someone reinstalls the app or gets a new phone, they show up again as a new
-Pending row.
+row.
 
 ## Where the photos go
 

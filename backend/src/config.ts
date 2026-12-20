@@ -50,4 +50,5 @@ export const DEFAULT_SETTINGS: Array<[string, string]> = [
   ['version', '1'],
   ['maxPhotoMB', '8'],
   ['rateLimitPer10Min', '30'],
+  ['approveNewPhones', 'yes'],
 ];

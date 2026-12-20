@@ -17,6 +17,8 @@ const settings = {
   color: '#1f5f8b',
   activityTypes: ['Sacrament Meeting', 'Ward Activity', 'Baptism', 'Youth Activity', 'Service Project', 'Other'],
   logo: '',
+  // FAKE_APPROVE=no: new phones wait for /admin, like a ward with approveNewPhones = no
+  approveNewPhones: process.env.FAKE_APPROVE !== 'no',
   version: '1/fake',
 };
 const users = new Map(); // token -> { name, device, status, uploads }
@@ -39,9 +41,10 @@ function handle(d) {
         user.name = d.name;
         return { ok: true, status: user.status };
       }
-      users.set(d.token, { name: String(d.name).slice(0, 60), device: String(d.device || ''), status: 'pending', uploads: 0 });
-      console.log(`register: ${d.name} (${d.device}) is pending: approve at http://localhost:${PORT}/admin`);
-      return { ok: true, status: 'pending' };
+      const status = settings.approveNewPhones ? 'approved' : 'pending';
+      users.set(d.token, { name: String(d.name).slice(0, 60), device: String(d.device || ''), status, uploads: 0 });
+      console.log(`register: ${d.name} (${d.device}) is ${status}: change it at http://localhost:${PORT}/admin`);
+      return { ok: true, status };
     }
     case 'status':
       return user ? { ok: true, status: user.status } : { ok: false, err: 'auth' };

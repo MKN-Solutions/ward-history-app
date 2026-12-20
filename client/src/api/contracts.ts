@@ -30,6 +30,8 @@ export const WardInfo = z.object({
     .string()
     .refine((s) => s === '' || /^data:image\/(png|jpeg|webp|gif);base64,/.test(s))
     .catch(''),
+  /** New phones can upload at once (the clerk blocks any they don't want); false: the clerk approves each. */
+  approveNewPhones: z.boolean().catch(false),
   version: z.string(),
 });
 export type WardInfo = z.infer<typeof WardInfo>;

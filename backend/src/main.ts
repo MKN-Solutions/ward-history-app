@@ -6,7 +6,7 @@
 import { BACKEND_VERSION } from './config';
 import { Reply, guard, register, status } from './auth';
 import { logoDataUrl } from './drive';
-import { cleanColor, parseActivityTypes } from './pure';
+import { cleanColor, parseActivityTypes, settingYes } from './pure';
 import { settings } from './sheet';
 import { uploadPhoto } from './upload';
 import { onOpen, wardAppGetLink, wardAppSetUrl, wardAppSetup, wardAppUpdateHelp } from './menu';
@@ -26,6 +26,7 @@ function getInfo(): Reply {
     color: cleanColor(s.color),
     activityTypes: parseActivityTypes(s.activityTypes),
     logo: logoDataUrl(s.logoFileId || ''),
+    approveNewPhones: settingYes(s.approveNewPhones, true),
     version: `${s.version || '1'}/${BACKEND_VERSION}`,
   };
 }

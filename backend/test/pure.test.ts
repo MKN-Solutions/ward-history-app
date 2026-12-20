@@ -7,6 +7,7 @@ import {
   compactName,
   deploymentIdFromUrl,
   parseWebAppUrl,
+  settingYes,
   isIsoDate,
   itemFileName,
   looksLikeJpeg,
@@ -95,6 +96,17 @@ describe('links', () => {
     expect(parseWebAppUrl(`https://script.google.com/macros/s/${id}/dev`)).toBeNull();
     expect(parseWebAppUrl('https://example.com')).toBeNull();
     expect(parseWebAppUrl('')).toBeNull();
+  });
+});
+
+describe('settingYes', () => {
+  it('reads yes/no settings with a default for blank', () => {
+    expect(settingYes('', true)).toBe(true);
+    expect(settingYes(undefined, false)).toBe(false);
+    expect(settingYes('yes', false)).toBe(true);
+    expect(settingYes(' No ', true)).toBe(false);
+    expect(settingYes('FALSE', true)).toBe(false);
+    expect(settingYes('off', true)).toBe(false);
   });
 });
 

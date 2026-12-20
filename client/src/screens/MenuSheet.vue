@@ -83,7 +83,7 @@ async function share() {
 function forget() {
   const warn = unsent.value
     ? `${unsent.value} photo(s) for this ward have not been uploaded and will be deleted. Forget this ward anyway?`
-    : 'Forget this ward on this phone? You can open its link again later (the clerk will need to approve you again).';
+    : 'Forget this ward on this phone? You can open its link again later and sign up again.';
   if (!confirm(warn)) return;
   for (const it of queue.state.items.filter((i) => i.ward === props.ward.id)) void queue.remove(it.id);
   removeWard(props.ward.id);
@@ -120,7 +120,13 @@ async function copyDiag() {
         <p class="small">Signed up as <b>{{ ward.name || '—' }}</b></p>
         <button class="btn secondary" type="button" @click="share">Share the ward link</button>
         <p v-if="shared" class="small tone-ok">{{ shared }}</p>
-        <p class="muted small">Anyone with the link can ask to join; the clerk approves each phone.</p>
+        <p class="muted small">
+          {{
+            ward.info?.approveNewPhones
+              ? 'Anyone with the link can join; the clerk can block a phone at any time.'
+              : 'Anyone with the link can ask to join; the clerk approves each phone.'
+          }}
+        </p>
       </section>
 
       <section v-if="others.length" class="card">

@@ -1,10 +1,11 @@
 /**
  * Device registry. A device is a random UUID the app made at first launch;
- * the clerk approves or blocks it in the Users tab. Every write is checked.
+ * new phones are approved at once (Settings approveNewPhones, on by default) or wait for the clerk, who can
+ * block any phone in the Users tab. Every write is checked.
  */
 import { TAB_USERS, U } from './config';
-import { DeviceStatus, ErrCode, MAX_DEVICE, MAX_NAME, cleanText, isUuid, sheetSafe, statusFromCell } from './pure';
-import { findUserRow, settingNumber, tab } from './sheet';
+import { DeviceStatus, ErrCode, MAX_DEVICE, MAX_NAME, cleanText, isUuid, settingYes, sheetSafe, statusFromCell } from './pure';
+import { findUserRow, settingNumber, settings, tab } from './sheet';
 
 export type Reply = { ok: true; [k: string]: unknown } | { ok: false; err: ErrCode };
 
@@ -51,8 +52,9 @@ export function register(d: Record<string, unknown>): Reply {
     // Only new rows count towards the limit, so a leaked link can't flood the tab.
     if (overLimit('register', REGISTER_LIMIT_PER_10_MIN)) return { ok: false, err: 'rate_limited' };
     const now = new Date();
-    sh.appendRow([sheetSafe(name), sheetSafe(device), d.token, 'Pending', now, now, 0]);
-    return { ok: true, status: 'pending' };
+    const approve = settingYes(settings().approveNewPhones, true);
+    sh.appendRow([sheetSafe(name), sheetSafe(device), d.token, approve ? 'Approved' : 'Pending', now, now, 0]);
+    return { ok: true, status: approve ? 'approved' : 'pending' };
   });
 }
 

@@ -123,7 +123,7 @@ const mode = computed(() => (inApp ? 'inApp' : ios ? 'ios' : android ? 'android'
       <button class="btn link small" type="button" @click="emit('continueInBrowser')">Continue in the browser</button>
     </p>
     <p v-if="mode !== 'desktop'" class="muted small center">
-      If you continue here and install the app later, the clerk will need to approve the app again.
+      If you continue here and install the app later, you'll sign up again in the app.
     </p>
   </main>
 </template>
