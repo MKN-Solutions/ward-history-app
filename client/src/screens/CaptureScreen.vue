@@ -247,8 +247,7 @@ void refreshStorage();
         <input v-model="prefs.consent" type="radio" value="social" />
         <span>OK for ward social media too</span>
       </label>
-      <p class="note">Follow Church guidance on photos of children and youth: choose <b>Ward history only</b> if
-        their faces can be seen.</p>
+      <p class="note">Follow church guidance on photos of children and youth.</p>
     </section>
 
     <section class="card capture">
