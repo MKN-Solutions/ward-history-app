@@ -7,7 +7,8 @@ import { TAB_USERS, U } from './config';
 import { DeviceStatus, ErrCode, MAX_DEVICE, MAX_NAME, cleanText, isUuid, settingYes, sheetSafe, statusFromCell } from './pure';
 import { findUserRow, settingNumber, settings, tab } from './sheet';
 
-export type Reply = { ok: true; [k: string]: unknown } | { ok: false; err: ErrCode };
+/** `detail`: on a server error, a short reason for the phone's diagnostics (no secrets: an error message or a Drive status) */
+export type Reply = { ok: true; [k: string]: unknown } | { ok: false; err: ErrCode; detail?: string };
 
 const REGISTER_LIMIT_PER_10_MIN = 20;
 

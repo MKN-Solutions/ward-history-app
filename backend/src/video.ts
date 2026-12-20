@@ -104,8 +104,8 @@ function askDrive(id: string, s: Session): Reply {
   if (code === 200 || code === 201) return finish(id, s, (JSON.parse(res.getContentText()) as { id: string }).id);
   // Drive no longer knows the session: start again with a new one
   CacheService.getScriptCache().remove(cacheKey(id));
-  console.warn('video session gone', id, code);
-  return { ok: false, err: 'server' };
+  console.warn('video session gone', id, code, res.getContentText().slice(0, 300));
+  return { ok: false, err: 'server', detail: `drive status ${code}: ${res.getContentText().slice(0, 150)}` };
 }
 
 export function videoStart(d: Record<string, unknown>): Reply {
@@ -145,7 +145,7 @@ export function videoStart(d: Record<string, unknown>): Reply {
   const url = header(res, 'Location');
   if (res.getResponseCode() !== 200 || !url) {
     console.error('video session not opened', f.id, res.getResponseCode(), res.getContentText().slice(0, 300));
-    return { ok: false, err: 'server' };
+    return { ok: false, err: 'server', detail: `drive start ${res.getResponseCode()}: ${res.getContentText().slice(0, 150)}` };
   }
   const session: Session = {
     url,

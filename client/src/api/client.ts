@@ -54,7 +54,11 @@ async function call<S extends z.ZodTypeAny>(
   }
 
   const err = ErrReply.safeParse(body);
-  if (err.success) return { kind: 'err', code: toErrCode(err.data.err) };
+  if (err.success) {
+    const detail = (body as { detail?: unknown }).detail;
+    if (typeof detail === 'string' && detail) diag(`api: ${err.data.err}: ${detail.slice(0, 200)}`);
+    return { kind: 'err', code: toErrCode(err.data.err) };
+  }
   const ok = schema.safeParse(body);
   if (ok.success) return { kind: 'ok', data: ok.data };
   diag(`api: contract mismatch: ${ok.error.issues[0]?.path.join('.')}`);

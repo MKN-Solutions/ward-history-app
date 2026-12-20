@@ -37,7 +37,7 @@ function safely(fn: () => Reply): Reply {
     return fn();
   } catch (e) {
     console.error(e);
-    return { ok: false, err: 'server' };
+    return { ok: false, err: 'server', detail: String(e instanceof Error ? e.message : e).slice(0, 200) };
   }
 }
 
