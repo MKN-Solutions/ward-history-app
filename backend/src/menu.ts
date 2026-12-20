@@ -1,10 +1,15 @@
 /**
  * Ward App menu in the Sheet, for the clerk: Setup, Get ward link and Set web app URL.
  */
-import { APP_URL } from './config';
+import { APP_URL, TAB_SETTINGS } from './config';
 import { inboxFolder, rootFolder } from './drive';
 import { parseWebAppUrl, wardLink } from './pure';
-import { ensureTabs } from './sheet';
+import { ensureTabs, forgetSettings } from './sheet';
+
+/** Any edit in the Settings tab takes effect at once (the script otherwise keeps Settings for 10 minutes). */
+export function onEdit(e: GoogleAppsScript.Events.SheetsOnEdit): void {
+  if (e && e.range && e.range.getSheet().getName() === TAB_SETTINGS) forgetSettings();
+}
 
 export function onOpen(): void {
   SpreadsheetApp.getUi()

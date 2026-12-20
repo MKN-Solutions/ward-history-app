@@ -4,7 +4,7 @@
 import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const ENTRY_POINTS = ['doGet', 'doPost', 'onOpen', 'wardAppSetup', 'wardAppGetLink', 'wardAppSetUrl', 'wardAppUpdateHelp'];
+const ENTRY_POINTS = ['doGet', 'doPost', 'onEdit', 'onOpen', 'wardAppSetup', 'wardAppGetLink', 'wardAppSetUrl', 'wardAppUpdateHelp'];
 
 mkdirSync('dist', { recursive: true });
 await build({

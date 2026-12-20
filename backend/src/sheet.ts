@@ -1,7 +1,7 @@
 /**
  * The bound Sheet: Users (device registry), Settings (key/value), Log (one row
- * per uploaded item). Settings are cached for 10 minutes; the clerk's edits
- * show up after that, or at once after Ward App -> Setup.
+ * per uploaded item). Settings are cached for 10 minutes; an edit to the
+ * Settings tab clears the cache (onEdit), so the clerk's changes show at once.
  */
 import {
   DEFAULT_SETTINGS,
@@ -56,6 +56,11 @@ export function ensureTabs(): void {
   }
 
   ensureTab(TAB_LOG, LOG_HEADER);
+  CacheService.getScriptCache().remove(SETTINGS_CACHE_KEY);
+}
+
+/** Settings tab edited: forget the cached copy, so the change shows at once. */
+export function forgetSettings(): void {
   CacheService.getScriptCache().remove(SETTINGS_CACHE_KEY);
 }
 

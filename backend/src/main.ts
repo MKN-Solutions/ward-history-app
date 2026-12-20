@@ -10,7 +10,7 @@ import { cleanColor, parseActivityTypes, settingYes } from './pure';
 import { settings } from './sheet';
 import { uploadPhoto } from './upload';
 import { videoChunk, videoStart } from './video';
-import { onOpen, wardAppGetLink, wardAppSetUrl, wardAppSetup, wardAppUpdateHelp } from './menu';
+import { onEdit, onOpen, wardAppGetLink, wardAppSetUrl, wardAppSetup, wardAppUpdateHelp } from './menu';
 
 function json(o: unknown): GoogleAppsScript.Content.TextOutput {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -74,4 +74,4 @@ export function doPost(e: GoogleAppsScript.Events.DoPost): GoogleAppsScript.Cont
   );
 }
 
-export { onOpen, wardAppSetup, wardAppGetLink, wardAppSetUrl, wardAppUpdateHelp };
+export { onEdit, onOpen, wardAppSetup, wardAppGetLink, wardAppSetUrl, wardAppUpdateHelp };
